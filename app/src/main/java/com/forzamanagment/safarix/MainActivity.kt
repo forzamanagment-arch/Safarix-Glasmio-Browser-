@@ -356,10 +356,13 @@ private fun SafarixApp() {
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable {
-                                            addressValue = TextFieldValue(activeTab.url)
-                                            editingAddress = true
-                                        },
+                                        .then(
+                                            if (editingAddress) Modifier
+                                            else Modifier.clickable {
+                                                addressValue = TextFieldValue(activeTab.url)
+                                                editingAddress = true
+                                            },
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (editingAddress) {
@@ -438,8 +441,7 @@ private fun SafarixApp() {
                             }
                         }
 
-                        if (showTabs) {
-                            GlasmioBottomSheet(
+                        GlasmioBottomSheet(
                                 onDismissRequest = { showTabs = false },
                                 visible = showTabs,
                                 title = "Tabs",
@@ -498,7 +500,6 @@ private fun SafarixApp() {
                                     Text("New Tab", fontFamily = toolbarFont)
                                 }
                             }
-                        }
                     }
                 },
             )
