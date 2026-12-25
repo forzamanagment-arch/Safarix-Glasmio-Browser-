@@ -134,7 +134,6 @@ private fun SafarixApp() {
     val activeTab = tabs.firstOrNull { it.id == selectedTabId } ?: tabs.first()
 
     val sfProAssets = remember(context) { loadSfProAssets(context) }
-    val toolbarFont = GlasmioTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
 
     fun disposeTab(tab: BrowserTab) {
         tab.webView?.let { view ->
@@ -255,6 +254,7 @@ private fun SafarixApp() {
             typography = sfProAssets?.typography ?: glasmioTypography(),
             appearance = GlassAppearance(adaptiveColorScheme = true),
         ) {
+            val toolbarFont = GlasmioTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
             GlasmioBackdropHost(
                 modifier = Modifier.fillMaxSize(),
                 sampledContent = { backdrop ->
