@@ -57,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -124,6 +125,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SafarixApp() {
     val context = LocalContext.current
+    val fontResolver = LocalFontFamilyResolver.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val tabs = remember { mutableStateListOf(BrowserTab(0)) }
@@ -136,9 +138,17 @@ private fun SafarixApp() {
 
     val activeTab = tabs.firstOrNull { it.id == selectedTabId } ?: tabs.first()
 
-    val sfProAssets by produceState<SafarixFontAssets?>(initialValue = null, context.applicationContext) {
+    val sfProAssets by produceState<SafarixFontAssets?>(initialValue = null, context.applicationContext, fontResolver) {
         value = withContext(Dispatchers.IO) {
-            loadSfProAssets(context.applicationContext)
+            loadSfProAssets(context.applicationContext)?.also { assets ->
+                listOf(
+                    assets.typography.displayLarge, assets.typography.displayMedium, assets.typography.displaySmall,
+                    assets.typography.headlineLarge, assets.typography.headlineMedium, assets.typography.headlineSmall,
+                    assets.typography.titleLarge, assets.typography.titleMedium, assets.typography.titleSmall,
+                    assets.typography.bodyLarge, assets.typography.bodyMedium, assets.typography.bodySmall,
+                    assets.typography.labelLarge, assets.typography.labelMedium, assets.typography.labelSmall,
+                ).mapNotNull { it.fontFamily }.distinct().forEach { fontResolver.preload(it) }
+            }
         }
     }
 
