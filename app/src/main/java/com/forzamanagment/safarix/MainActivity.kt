@@ -90,6 +90,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
+import kotlin.math.roundToInt
 
 private const val HOME_URL = "https://www.google.com"
 
