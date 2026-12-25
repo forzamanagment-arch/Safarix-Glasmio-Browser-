@@ -2,6 +2,9 @@ package com.forzamanagment.safarix
 
 import android.annotation.SuppressLint
 import android.graphics.Typeface
+import android.graphics.fonts.Font as NativeFont
+import android.graphics.fonts.FontFamily as NativeFontFamily
+import android.graphics.fonts.FontStyle as NativeFontStyle
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -31,14 +34,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +59,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.AndroidFont
+import androidx.compose.ui.text.font.FontLoadingStrategy
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.neoruaa.glasmio.core.GlassAppearance
+import io.github.neoruaa.glasmio.core.glasmioTypography
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioToolbarContactRow
@@ -76,6 +85,8 @@ import io.github.neoruaa.glasmio.ui.GlasmioBottomToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioBottomToolbarStyle
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioEditableText
+import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
@@ -121,11 +132,8 @@ private fun SafarixApp() {
 
     val activeTab = tabs.firstOrNull { it.id == selectedTabId } ?: tabs.first()
 
-    val toolbarFont = remember(context) {
-        runCatching {
-            Typeface.createFromAsset(context.assets, "sf_pro.ttf")
-        }.getOrNull()?.let(::FontFamily) ?: FontFamily.SansSerif
-    }
+    val sfProAssets = remember(context) { loadSfProAssets(context) }
+    val toolbarFont = GlasmioTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
 
     fun disposeTab(tab: BrowserTab) {
         tab.webView?.let { view ->
@@ -241,8 +249,9 @@ private fun SafarixApp() {
         }
     }
 
-    GlasmioIconProvider {
+    GlasmioIconProvider(symbolTypeface = sfProAssets?.symbolTypeface) {
         GlasmioTheme(
+            typography = sfProAssets?.typography ?: glasmioTypography(),
             appearance = GlassAppearance(adaptiveColorScheme = true),
         ) {
             GlasmioBackdropHost(
@@ -315,6 +324,7 @@ private fun SafarixApp() {
                     }
                 },
                 overlayContent = { backdrop ->
+                    GlasmioTextSelectionHost(backdrop = backdrop) {
                     Box(Modifier.fillMaxSize()) {
                         GlasmioToolbarContactRow(
                             modifier = Modifier
@@ -364,14 +374,14 @@ private fun SafarixApp() {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (editingAddress) {
-                                        BasicTextField(
+                                        GlasmioEditableText(
                                             value = addressValue,
                                             onValueChange = { addressValue = it },
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .focusRequester(addressFocus),
                                             singleLine = true,
-                                            textStyle = TextStyle(
+                                            textStyle = GlasmioTheme.textStyles.body.copy(
                                                 color = GlasmioTheme.colors.content,
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Medium,
@@ -499,6 +509,7 @@ private fun SafarixApp() {
                                 }
                             }
                     }
+                    }
                 },
             )
         }
@@ -510,4 +521,91 @@ private fun shortAddress(url: String): String {
         ?.removePrefix("www.")
         ?.takeIf { it.isNotBlank() }
     return host ?: if (url == HOME_URL) "google.com" else url
+}
+
+
+private data class SafarixFontAssets(
+    val symbolTypeface: Typeface,
+    val typography: Typography,
+)
+
+private fun loadSfProAssets(context: android.content.Context): SafarixFontAssets? = runCatching {
+    val baseFont = NativeFont.Builder(context.assets, "glasmio_symbols.ttf").build()
+    val italicFont = NativeFont.Builder(context.assets, "glasmio_italic.ttf").build()
+    SafarixFontAssets(
+        symbolTypeface = sampleTypeface(baseFont),
+        typography = sampleTypography(baseFont, italicFont),
+    )
+}.getOrNull()
+
+private fun sampleTypeface(font: NativeFont): Typeface =
+    Typeface.CustomFallbackBuilder(NativeFontFamily.Builder(font).build())
+        .setStyle(font.style)
+        .build()
+
+private class SafarixVariableFont(
+    override val weight: FontWeight,
+    val typeface: Typeface,
+    override val style: FontStyle,
+    variations: FontVariation.Settings,
+) : AndroidFont(
+    loadingStrategy = FontLoadingStrategy.Blocking,
+    typefaceLoader = SafarixFontLoader,
+    variationSettings = variations,
+)
+
+private object SafarixFontLoader : AndroidFont.TypefaceLoader {
+    override fun loadBlocking(context: android.content.Context, font: AndroidFont): Typeface =
+        (font as SafarixVariableFont).typeface
+    override suspend fun awaitLoad(context: android.content.Context, font: AndroidFont): Typeface =
+        loadBlocking(context, font)
+}
+
+private fun sampleTypography(baseFont: NativeFont, italicFont: NativeFont): Typography {
+    val base = glasmioTypography()
+    val families = mutableMapOf<Float, FontFamily>()
+    val typefaces = mutableMapOf<Triple<Float, Float, FontStyle>, Typeface>()
+    val weights = listOf(400 to 400f, 500 to 510f, 510 to 510f, 590 to 590f, 591 to 590.7999878f, 600 to 590f, 700 to 700f)
+    val fontStyles = listOf(FontStyle.Normal, FontStyle.Italic)
+    fun resolve(style: TextStyle): TextStyle {
+        val opticalSize = style.fontSize.value.coerceIn(17f, 28f)
+        val family = families.getOrPut(opticalSize) {
+            FontFamily(weights.flatMap { (request, axis) ->
+                fontStyles.map { fontStyle ->
+                    val (weightAxis, italicYAxis) = if (fontStyle == FontStyle.Italic) {
+                        when (request) {
+                            500, 510 -> 508f to 436f
+                            590, 591, 600 -> 590.800003f to 419.199997f
+                            700 -> 700f to 430f
+                            else -> axis to 400f
+                        }
+                    } else axis to 400f
+                    val variations = FontVariation.Settings(*buildList {
+                        add(FontVariation.Setting("wght", weightAxis))
+                        add(FontVariation.Setting("opsz", opticalSize))
+                        if (fontStyle == FontStyle.Italic) add(FontVariation.Setting("YAXS", italicYAxis))
+                    }.toTypedArray())
+                    val typeface = typefaces.getOrPut(Triple(weightAxis, opticalSize, fontStyle)) {
+                        val source = if (fontStyle == FontStyle.Italic) italicFont else baseFont
+                        val axes = variations.settings.joinToString { "'${it.axisName}' ${it.toVariationValue(null)}" }
+                        val variation = NativeFont.Builder(source)
+                            .setWeight(weightAxis.roundToInt())
+                            .setSlant(if (fontStyle == FontStyle.Italic) NativeFontStyle.FONT_SLANT_ITALIC else NativeFontStyle.FONT_SLANT_UPRIGHT)
+                            .setFontVariationSettings(axes)
+                            .build()
+                        sampleTypeface(variation)
+                    }
+                    SafarixVariableFont(FontWeight(request), typeface, fontStyle, variations)
+                }
+            })
+        }
+        return style.copy(fontFamily = family)
+    }
+    return base.copy(
+        displayLarge = resolve(base.displayLarge), displayMedium = resolve(base.displayMedium), displaySmall = resolve(base.displaySmall),
+        headlineLarge = resolve(base.headlineLarge), headlineMedium = resolve(base.headlineMedium), headlineSmall = resolve(base.headlineSmall),
+        titleLarge = resolve(base.titleLarge), titleMedium = resolve(base.titleMedium), titleSmall = resolve(base.titleSmall),
+        bodyLarge = resolve(base.bodyLarge), bodyMedium = resolve(base.bodyMedium), bodySmall = resolve(base.bodySmall),
+        labelLarge = resolve(base.labelLarge), labelMedium = resolve(base.labelMedium), labelSmall = resolve(base.labelSmall),
+    )
 }
