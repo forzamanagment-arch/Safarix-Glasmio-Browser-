@@ -40,6 +40,13 @@ jobs:
           test -s app/src/main/assets/glasmio_italic.ttf
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Run Android 16 startup smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
