@@ -30,6 +30,14 @@ jobs:
         run: yes | sdkmanager --licenses
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+      - name: Extract SF Pro fonts from Glasmio Demo
+        run: |
+          curl -fL "https://github.com/NEORUAA/Glasmio/releases/download/v0.1.7/Glasmio-demo.apk" -o /tmp/Glasmio-demo.apk
+          mkdir -p app/src/main/assets
+          unzip -p /tmp/Glasmio-demo.apk assets/glasmio_symbols.ttf > app/src/main/assets/glasmio_symbols.ttf
+          unzip -p /tmp/Glasmio-demo.apk assets/glasmio_italic.ttf > app/src/main/assets/glasmio_italic.ttf
+          test -s app/src/main/assets/glasmio_symbols.ttf
+          test -s app/src/main/assets/glasmio_italic.ttf
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload APK
