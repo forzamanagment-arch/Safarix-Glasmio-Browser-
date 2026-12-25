@@ -46,6 +46,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -87,8 +88,10 @@ import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioEditableText
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import kotlin.math.roundToInt
 
@@ -133,7 +136,11 @@ private fun SafarixApp() {
 
     val activeTab = tabs.firstOrNull { it.id == selectedTabId } ?: tabs.first()
 
-    val sfProAssets = remember(context) { loadSfProAssets(context) }
+    val sfProAssets by produceState<SafarixFontAssets?>(initialValue = null, context.applicationContext) {
+        value = withContext(Dispatchers.IO) {
+            loadSfProAssets(context.applicationContext)
+        }
+    }
 
     fun disposeTab(tab: BrowserTab) {
         tab.webView?.let { view ->
@@ -251,8 +258,9 @@ private fun SafarixApp() {
 
     GlasmioIconProvider(symbolTypeface = sfProAssets?.symbolTypeface) {
         GlasmioTheme(
+            isDark = true,
             typography = sfProAssets?.typography ?: glasmioTypography(),
-            appearance = GlassAppearance(adaptiveColorScheme = true),
+            appearance = GlassAppearance(),
         ) {
             val toolbarFont = GlasmioTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
             GlasmioBackdropHost(
